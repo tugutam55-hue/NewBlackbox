@@ -1,0 +1,41 @@
+name: Build Safe Debug APK
+
+# Clean rebuild: no Telegram, no external upload.
+# Only builds the debug APK and stores it as a GitHub Actions artifact.
+# Nothing is sent to any third party.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Install Android SDK components
+        run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;29.0.13846066"
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK (GitHub artifact only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackbox-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
